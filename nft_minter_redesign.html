@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BlockBase NFT Minter</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg:       #080809;
+            --surface:  #0f0f11;
+            --surface2: #161619;
+            --border:   #242428;
+            --border2:  #2e2e34;
+            --gold:     #f0a500;
+            --gold-dim: #7a5200;
+            --gold-glow:rgba(240,165,0,0.12);
+            --text:     #e8e8ec;
+            --muted:    #5a5a66;
+            --muted2:   #3a3a44;
+            --green:    #3ddc84;
+            --red:      #ff5c5c;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Space Mono', monospace;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 2.5rem 1rem 4rem;
+            /* subtle dot-grid */
+            background-image: radial-gradient(circle, #ffffff08 1px, transparent 1px);
+            background-size: 28px 28px;
+        }
+
+        .page {
+            max-width: 820px;
+            margin: 0 auto;
+        }
+
+        /* ── Header ── */
+        header {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 2.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .brand {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .brand-eyebrow {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.65rem;
+            letter-spacing: 0.2em;
+            color: var(--gold);
+            text-transform: uppercase;
+            margin-bottom: 0.3rem;
+        }
+
+        .brand-name {
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 2rem;
+            color: var(--text);
+            line-height: 1;
+        }
+
+        .brand-name span { color: var(--gold); }
+
+        .connect-wrap { flex-shrink: 0; }
+
+        /* ── Stat bar ── */
+        .stat-bar {
+            display: flex;
+            gap: 1px;
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+            background: var(--border);
+        }
+
+        .stat-item {
+            flex: 1;
+            background: var(--surface);
+            padding: 0.85rem 1.2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+
+        .stat-label {
+            font-size: 0.6rem;
+            letter-spacing: 0.15em;
+            color: var(--muted);
+            text-transform: uppercase;
+        }
+
+        .stat-value {
+            font-family: 'Syne', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        /* ── Admin panel ── */
+        .admin-banner {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            border: 1px solid var(--gold-dim);
+            background: linear-gradient(90deg, #1a1200 0%, var(--surface) 100%);
+            border-radius: 8px;
+            padding: 1rem 1.4rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .admin-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .admin-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--gold);
+            box-shadow: 0 0 8px var(--gold);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%,100% { opacity: 1; }
+            50%      { opacity: 0.4; }
+        }
+
+        .admin-label {
+            font-size: 0.75rem;
+            color: var(--gold);
+            letter-spacing: 0.08em;
+        }
+
+        /* ── Cards ── */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1.4rem;
+            margin-bottom: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .card:hover { border-color: var(--border2); }
+
+        .card-title {
+            font-family: 'Syne', sans-serif;
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card-title::before {
+            content: '';
+            display: inline-block;
+            width: 3px; height: 12px;
+            background: var(--gold);
+            border-radius: 2px;
+        }
+
+        /* ── Grid ── */
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        @media (max-width: 580px) { .two-col { grid-template-columns: 1fr; } }
+
+        /* ── Inputs ── */
+        input[type="text"],
+        input[type="number"] {
+            width: 100%;
+            background: var(--bg);
+            border: 1px solid var(--border2);
+            border-radius: 6px;
+            padding: 0.6rem 0.85rem;
+            color: var(--text);
+            font-family: 'Space Mono', monospace;
+            font-size: 0.78rem;
+            margin-top: 0.5rem;
+            outline: none;
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        input:focus {
+            border-color: var(--gold-dim);
+            background: #0d0c00;
+        }
+
+        input::placeholder { color: var(--muted); }
+
+        /* ── Buttons ── */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--gold);
+            color: #0a0600;
+            border: none;
+            border-radius: 6px;
+            padding: 0.55rem 1.2rem;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.75rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 0.75rem;
+            transition: opacity 0.15s, transform 0.1s;
+            letter-spacing: 0.04em;
+        }
+
+        .btn:hover  { opacity: 0.88; }
+        .btn:active { transform: scale(0.97); }
+
+        .btn:disabled {
+            background: var(--muted2);
+            color: var(--muted);
+            cursor: not-allowed;
+            transform: none;
+            opacity: 1;
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--text);
+            border: 1px solid var(--border2);
+        }
+
+        .btn-ghost:hover { border-color: var(--gold-dim); color: var(--gold); }
+
+        .btn-danger {
+            background: transparent;
+            border: 1px solid #7a1a1a;
+            color: var(--red);
+        }
+
+        .btn-danger:hover { background: #1a0606; }
+
+        #connectBtn {
+            /* starts as ghost, update in JS */
+        }
+
+        /* ── Status messages ── */
+        .status {
+            font-size: 0.72rem;
+            margin-top: 0.75rem;
+            min-height: 1.1em;
+            color: var(--muted);
+            letter-spacing: 0.03em;
+        }
+
+        .ok  { color: var(--green); }
+        .err { color: var(--red); }
+
+        /* ── NFT grid ── */
+        .nft-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            gap: 0.65rem;
+            margin-top: 0.5rem;
+        }
+
+        .nft-card {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem 0.85rem;
+            text-align: center;
+            transition: border-color 0.2s, transform 0.2s;
+            cursor: default;
+        }
+
+        .nft-card:hover {
+            border-color: var(--gold-dim);
+            transform: translateY(-2px);
+        }
+
+        .nft-id {
+            font-family: 'Syne', sans-serif;
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--gold);
+            line-height: 1.1;
+        }
+
+        .nft-id::before { content: '#'; font-size: 0.8em; opacity: 0.6; }
+
+        .nft-name {
+            font-size: 0.7rem;
+            color: var(--text);
+            margin-top: 0.4rem;
+            word-break: break-word;
+            line-height: 1.4;
+        }
+
+        .nft-owner {
+            font-size: 0.6rem;
+            color: var(--muted);
+            margin-top: 0.45rem;
+            word-break: break-all;
+        }
+
+        .empty-state {
+            color: var(--muted);
+            font-size: 0.78rem;
+            padding: 0.5rem 0;
+        }
+
+        /* ── Section divider ── */
+        .section-gap { margin-bottom: 1rem; }
+
+        /* ── Scrollbar ── */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--muted2); border-radius: 3px; }
+    </style>
+</head>
+<body>
+<div class="page">
+
+    <!-- Header -->
+    <header>
+        <div class="brand">
+            <span class="brand-eyebrow">Sepolia Testnet</span>
+            <h1 class="brand-name">Block<span>Base</span></h1>
+        </div>
+        <div class="connect-wrap">
+            <button class="btn btn-ghost" id="connectBtn" onclick="connectWallet()">Connect wallet</button>
+        </div>
+    </header>
+
+    <!-- Admin panel -->
+    <div class="admin-banner" id="adminPanel">
+        <div class="admin-badge">
+            <div class="admin-dot"></div>
+            <span class="admin-label">Contract owner</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:1rem;">
+            <p id="adminStatus" class="status" style="margin:0;"></p>
+            <button class="btn btn-danger" onclick="withdrawETH()">Withdraw balance</button>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stat-bar">
+        <div class="stat-item">
+            <span class="stat-label">Total supply</span>
+            <span class="stat-value" id="totalSupply">—</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Mint price</span>
+            <span class="stat-value" id="mintPrice">—</span>
+        </div>
+    </div>
+
+    <!-- Mint + Transfer -->
+    <div class="two-col">
+        <div class="card">
+            <p class="card-title">Mint NFT</p>
+            <input type="text" id="nftName" placeholder="Name your NFT (max 64 chars)" maxlength="64" />
+            <button class="btn" onclick="mintNFT()">Mint →</button>
+            <p id="mintStatus" class="status"></p>
+        </div>
+
+        <div class="card">
+            <p class="card-title">Transfer NFT</p>
+            <input type="number" id="transferId" placeholder="Token ID" />
+            <input type="text" id="transferTo" placeholder="Recipient 0x address" />
+            <button class="btn" onclick="transferNFT()">Send →</button>
+            <p id="transferStatus" class="status"></p>
+        </div>
+    </div>
+
+    <!-- My collection -->
+    <div class="card section-gap">
+        <p class="card-title">Your collection</p>
+        <div class="nft-grid" id="myGallery">
+            <p class="empty-state">Connect wallet to see your NFTs.</p>
+        </div>
+    </div>
+
+    <!-- Global feed -->
+    <div class="card">
+        <p class="card-title">Global feed — last 10 mints</p>
+        <div class="nft-grid" id="globalGallery">
+            <p class="empty-state">Loading blockchain events…</p>
+        </div>
+    </div>
+
+</div>
+
+<script src="https://unpkg.com/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+<script>
+    const CONTRACT_ADDRESS = "0x5298fccfb1b06be17c23f9e3fb7fa2c81a285d3a";
+
+    const ABI = [
+        "function ownerOf(uint256 tokenId) view returns (address)",
+        "function nextTokenID() view returns (uint256)",
+        "function MAX_SUPPLY() view returns (uint256)",
+        "function mintPrice() view returns (uint256)",
+        "function mint(string name) payable",
+        "function getOwnedTokens(address owner) view returns (uint256[])",
+        "function getTokenData(uint256 tokenId) view returns (string name, address tokenOwner, uint256 mintedAt)",
+        "function owner() view returns (address)",
+        "function withdraw()",
+        "function transferFrom(address from, address to, uint256 tokenId)",
+        "event Minted(address indexed to, uint256 indexed tokenId, string name)"
+    ];
+
+    let provider, signer, contract, userAddress;
+
+    async function connectWallet() {
+        if (!window.ethereum) return alert("MetaMask not found.");
+
+        provider = new ethers.providers.Web3Provider(window.ethereum);
+        await provider.send("eth_requestAccounts", []);
+
+        const network = await provider.getNetwork();
+        if (network.chainId !== 11155111) return alert("Switch to Sepolia!");
+
+        signer = provider.getSigner();
+        userAddress = await signer.getAddress();
+        contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
+
+        const btn = document.getElementById("connectBtn");
+        btn.textContent = userAddress.substring(0,6) + "..." + userAddress.slice(-4);
+        btn.disabled = true;
+        btn.classList.remove("btn-ghost");
+
+        const contractOwner = await contract.owner();
+        if (userAddress.toLowerCase() === contractOwner.toLowerCase()) {
+            document.getElementById("adminPanel").style.display = "flex";
+        }
+
+        await loadData();
+        await loadGlobalFeed();
+
+        contract.on("Minted", () => {
+            loadData();
+            loadGlobalFeed();
+        });
+    }
+
+    async function loadData() {
+        const [supply, max, price] = await Promise.all([
+            contract.nextTokenID(),
+            contract.MAX_SUPPLY(),
+            contract.mintPrice()
+        ]);
+        document.getElementById("totalSupply").textContent = `${supply} / ${max}`;
+        document.getElementById("mintPrice").textContent = ethers.utils.formatEther(price) + " ETH";
+        await loadMyGallery();
+    }
+
+    async function loadMyGallery() {
+        const gallery = document.getElementById("myGallery");
+        gallery.innerHTML = "<p class='empty-state'>Scanning chain…</p>";
+
+        try {
+            const totalMinted = await contract.nextTokenID();
+            const supply = totalMinted.toNumber();
+
+            if (supply === 0) {
+                return gallery.innerHTML = "<p class='empty-state'>No NFTs exist yet.</p>";
+            }
+
+            const ownerPromises = [];
+            for (let i = 0; i < supply; i++) {
+                ownerPromises.push(contract.ownerOf(i).catch(() => null));
+            }
+            const owners = await Promise.all(ownerPromises);
+
+            const actualOwnedIds = [];
+            owners.forEach((ownerAddress, id) => {
+                if (ownerAddress && ownerAddress.toLowerCase() === userAddress.toLowerCase()) {
+                    actualOwnedIds.push(id);
+                }
+            });
+
+            if (actualOwnedIds.length === 0) {
+                return gallery.innerHTML = "<p class='empty-state'>No NFTs currently owned.</p>";
+            }
+
+            const details = await Promise.all(actualOwnedIds.map(id => contract.getTokenData(id)));
+
+            gallery.innerHTML = actualOwnedIds.map((id, index) => `
+                <div class="nft-card">
+                    <div class="nft-id">${id}</div>
+                    <div class="nft-name">${details[index].name}</div>
+                </div>
+            `).join("");
+
+        } catch (err) {
+            gallery.innerHTML = "<p class='empty-state' style='color:var(--red)'>Error loading gallery.</p>";
+            console.error(err);
+        }
+    }
+
+    async function loadGlobalFeed() {
+        const gallery = document.getElementById("globalGallery");
+        try {
+            const filter = contract.filters.Minted();
+            const events = await contract.queryFilter(filter, -50000);
+
+            if (events.length === 0) return gallery.innerHTML = "<p class='empty-state'>No mints found recently.</p>";
+
+            const recentEvents = events.slice(-10).reverse();
+
+            gallery.innerHTML = recentEvents.map(e => `
+                <div class="nft-card">
+                    <div class="nft-id">${e.args.tokenId}</div>
+                    <div class="nft-name">${e.args.name}</div>
+                    <div class="nft-owner">${e.args.to.substring(0,8)}…</div>
+                </div>
+            `).join("");
+        } catch (err) {
+            gallery.innerHTML = "<p class='empty-state' style='color:var(--red)'>Error loading feed.</p>";
+        }
+    }
+
+    async function mintNFT() {
+        const name = document.getElementById("nftName").value.trim();
+        const el = document.getElementById("mintStatus");
+        if (!name) return el.textContent = "Enter a name.";
+
+        try {
+            el.textContent = "Waiting for MetaMask…";
+            el.className = "status";
+            const price = await contract.mintPrice();
+            const tx = await contract.mint(name, { value: price });
+
+            el.textContent = "Mining transaction…";
+            await tx.wait();
+            el.textContent = "✓ Minted successfully.";
+            el.className = "status ok";
+        } catch (err) {
+            el.textContent = err.reason || "Transaction failed.";
+            el.className = "status err";
+        }
+    }
+
+    async function transferNFT() {
+        const id = document.getElementById("transferId").value;
+        const to = document.getElementById("transferTo").value.trim();
+        const el = document.getElementById("transferStatus");
+
+        if (!id || !to) return el.textContent = "Fill both fields.";
+
+        try {
+            el.textContent = "Waiting for MetaMask…";
+            el.className = "status";
+            const tx = await contract.transferFrom(userAddress, to, id);
+
+            el.textContent = "Mining transfer…";
+            await tx.wait(1);
+            el.textContent = `✓ Sent #${id} to ${to.substring(0,6)}…`;
+            el.className = "status ok";
+        } catch (err) {
+            el.textContent = err.reason || "Transfer failed. Do you own this token?";
+            el.className = "status err";
+        }
+    }
+
+    async function withdrawETH() {
+        const el = document.getElementById("adminStatus");
+        try {
+            el.textContent = "Confirming…";
+            const tx = await contract.withdraw();
+            await tx.wait(1);
+            el.textContent = "✓ Withdrawn.";
+            el.className = "status ok";
+        } catch (err) {
+            el.textContent = err.reason || "Withdrawal failed.";
+            el.className = "status err";
+        }
+    }
+
+    if (window.ethereum) {
+        window.ethereum.on('accountsChanged', async (accounts) => {
+            if (accounts.length === 0) {
+                const btn = document.getElementById("connectBtn");
+                btn.textContent = "Connect wallet";
+                btn.disabled = false;
+                btn.classList.add("btn-ghost");
+                document.getElementById("myGallery").innerHTML = "<p class='empty-state'>Wallet disconnected.</p>";
+                document.getElementById("adminPanel").style.display = "none";
+                userAddress = null;
+                return;
+            }
+
+            userAddress = accounts[0];
+            signer = provider.getSigner();
+            contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
+
+            const btn = document.getElementById("connectBtn");
+            btn.textContent = userAddress.substring(0,6) + "..." + userAddress.slice(-4);
+
+            const contractOwner = await contract.owner();
+            document.getElementById("adminPanel").style.display =
+                userAddress.toLowerCase() === contractOwner.toLowerCase() ? "flex" : "none";
+
+            await loadData();
+        });
+    }
+</script>
+</body>
+</html>
