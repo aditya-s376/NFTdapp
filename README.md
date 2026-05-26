@@ -28,18 +28,6 @@ npx hardhat compile
 npx hardhat run --network <network> scripts/deploy.js
 ```
 
-Publishing
-- This repository can be published to GitHub (already configured as `origin` in your local copy).
-- To publish the front-end via GitHub Pages: enable Pages in the repository settings and select the `main` branch (or push a `gh-pages` branch).
 
-Troubleshooting
-- If you accidentally committed large files ( >100 MB ), GitHub will reject pushes. Remove such files from history or use Git LFS to track them.
 
-License
-Add a `LICENSE` file if you want a formal license. Otherwise this repo has no license specified.
 
----
-If you want, I can:
-- add a minimal README section with deployment scripts
-- create a `scripts/deploy.js` example for Hardhat
-- set up GitHub Pages workflow to publish the UI
